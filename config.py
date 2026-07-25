@@ -1,0 +1,4 @@
+MODEL_PATH = "yolov8n.pt"
+CLASS_NAMES = ["ball"]
+CONF_THRESHOLD = 0.4
+IOU_THRESHOLD = 0.5
