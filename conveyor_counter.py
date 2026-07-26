@@ -52,3 +52,11 @@ def get_dominant_color(frame, bbox):
             best_color = color
             
     return best_color if max_ratio > 0.15 else "unknown"
+
+def process_crossing(track_id, centroid, line_y, prev_positions, counts):
+    if track_id in prev_positions:
+        prev_y = prev_positions[track_id][1]
+        if prev_y < line_y <= centroid[1]:
+            return True
+    prev_positions[track_id] = centroid
+    return False
