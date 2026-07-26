@@ -30,3 +30,25 @@ def load_calibration(filepath):
 
 def undistort_frame(frame, map1, map2):
     return cv2.remap(frame, map1, map2, cv2.INTER_LINEAR)
+
+def get_dominant_color(frame, bbox):
+    x1, y1, x2, y2 = map(int, bbox)
+    x1, y1 = max(0, x1), max(0, y1)
+    x2, y2 = min(frame.shape[1], x2), min(frame.shape[0], y2)
+    if x2 <= x1 or y2 <= y1:
+        return "unknown"
+    
+    crop = frame[y1:y2, x1:x2]
+    hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
+    
+    best_color = "unknown"
+    max_ratio = 0.0
+    
+    for color, (lower, upper) in COLOR_BOUNDS.items():
+        mask = cv2.inRange(hsv, np.array(lower), np.array(upper))
+        ratio = cv2.countNonZero(mask) / mask.size
+        if ratio > max_ratio:
+            max_ratio = ratio
+            best_color = color
+            
+    return best_color if max_ratio > 0.15 else "unknown"
