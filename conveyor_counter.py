@@ -17,3 +17,16 @@ COLOR_BOUNDS = {
     "green": ([40, 100, 100], [80, 255, 255]),
     "yellow": ([20, 100, 100], [30, 255, 255])
 }
+
+def load_calibration(filepath):
+    data = np.load(filepath)
+    camera_matrix = data["camera_matrix"]
+    dist_coeffs = data["dist_coeffs"]
+    h, w = data["image_size"]
+    map1, map2 = cv2.initUndistortRectifyMap(
+        camera_matrix, dist_coeffs, None, camera_matrix, (w, h), cv2.CV_32FC1
+    )
+    return map1, map2
+
+def undistort_frame(frame, map1, map2):
+    return cv2.remap(frame, map1, map2, cv2.INTER_LINEAR)
