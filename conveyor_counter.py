@@ -60,3 +60,18 @@ def process_crossing(track_id, centroid, line_y, prev_positions, counts):
             return True
     prev_positions[track_id] = centroid
     return False
+
+def main():
+    device = 0 if torch.cuda.is_available() else "cpu"
+    model = YOLO(MODEL_PATH)
+    map1, map2 = load_calibration(CALIB_FILE)
+    
+    cap = cv2.VideoCapture(VIDEO_SOURCE)
+    if not cap.isOpened():
+        raise ValueError("Cannot open video source")
+        
+    prev_positions = {}
+    counts = defaultdict(int)
+    
+    frame_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    line_pts = np.array([[0, LINE_Y], [frame_width, LINE_Y]], np.int32)
