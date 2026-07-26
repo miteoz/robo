@@ -75,3 +75,44 @@ def main():
     
     frame_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     line_pts = np.array([[0, LINE_Y], [frame_width, LINE_Y]], np.int32)
+
+    while cap.isOpened():
+        ret, frame = cap.read()
+        if not ret:
+            break
+            
+        frame = undistort_frame(frame, map1, map2)
+        results = model.track(frame, persist=True, tracker="bytetrack.yaml", device=device, verbose=False)
+        
+        if results[0].boxes is not None and results[0].boxes.id is not None:
+            boxes = results[0].boxes.xyxy.cpu().numpy()
+            track_ids = results[0].boxes.id.cpu().numpy()
+            
+            for box, track_id in zip(boxes, track_ids):
+                centroid = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
+                color = get_dominant_color(frame, box)
+                
+                crossed = process_crossing(int(track_id), centroid, LINE_Y, prev_positions, counts)
+                if crossed:
+                    counts[color] += 1
+                    
+                cv2.rectangle(frame, (int(box[0]), int(box[1])), (int(box[2]), int(box[3])), (0, 255, 0), 2)
+                cv2.putText(frame, f"ID:{int(track_id)} {color}", (int(box[0]), int(box[1]) - 10), 
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
+        
+        cv2.polylines(frame, [line_pts], isClosed=False, color=LINE_COLOR, thickness=LINE_THICKNESS)
+        
+        y_offset = 30
+        for color, count in counts.items():
+            cv2.putText(frame, f"{color}: {count}", (10, y_offset), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+            y_offset += 30
+            
+        cv2.imshow("Conveyor Counter", frame)
+        if cv2.waitKey(1) & 0xFF == ord("q"):
+            break
+            
+    cap.release()
+    cv2.destroyAllWindows()
+
+if __name__ == "__main__":
+    main()
